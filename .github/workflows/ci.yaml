@@ -1,0 +1,68 @@
+name: CI
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  cluster:
+    name: Create a cluster (${{ matrix.distribution }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [Vanilla, Talos]
+    steps:
+      - name: Check out the action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the cluster
+        id: cluster
+        uses: ./
+        with:
+          distribution: ${{ matrix.distribution }}
+
+      # Like the README, this uses kubectl without any extra setting.
+      - name: Reach an app in the cluster
+        run: |
+          set -euo pipefail
+          kubectl create deployment web --image=nginx:1.29
+          kubectl expose deployment web --port=80
+          kubectl rollout status deployment/web --timeout=5m
+          kubectl port-forward service/web 8080:80 >/dev/null &
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:8080/ | grep -F 'Welcome to nginx'
+
+      - name: Use the kubeconfig output
+        env:
+          KUBECONFIG: ${{ steps.cluster.outputs.kubeconfig }}
+        run: |
+          set -euo pipefail
+          test -s "$KUBECONFIG"
+          kubectl get deployment web
+
+  lint:
+    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@d31bec4382d369830bd2531fe39b058fe8407953 # v28.8.1
+    permissions:
+      contents: read
+
+  ci-required-checks:
+    name: CI - Required Checks
+    if: ${{ always() }}
+    needs: [cluster, lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require the clusters and the lint
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        shell: bash
+        run: jq -e 'has("cluster") and has("lint") and all(.[]; .result == "success")' <<< "$JOB_RESULTS"
