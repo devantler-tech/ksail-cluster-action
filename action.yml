@@ -1,0 +1,71 @@
+name: KSail Cluster
+description: Create a Kubernetes cluster in a CI job (kind, K3s, Talos or vCluster) and deploy your manifests with Flux or Argo CD.
+author: Devantler Tech
+
+branding:
+  icon: box
+  color: blue
+
+inputs:
+  distribution:
+    description: "Cluster to create: Vanilla (kind), K3s (k3d), Talos or VCluster."
+    default: Vanilla
+  config:
+    description: Path to a KSail configuration file, such as ksail.ci.yaml. Set init to false when you use one.
+    default: ""
+  init:
+    description: Create a KSail project before the cluster. Set it to false when the repository already has one.
+    default: "true"
+  args:
+    description: "More arguments for the KSail command that sets the cluster up, such as --gitops-engine Flux."
+    default: ""
+  provider:
+    description: "Where the cluster runs: Docker (in the job), Hetzner or Omni. The last two read their credentials from environment variables."
+    default: Docker
+  validate:
+    description: Check the manifests before the cluster is created.
+    default: "false"
+  push:
+    description: Push the manifests to the cluster's registry after it is created.
+    default: "false"
+  reconcile:
+    description: Wait until Flux or Argo CD has deployed the pushed manifests.
+    default: "false"
+  mirror-registry:
+    description: Comma-separated registries to mirror, such as docker.io=https://mirror.gcr.io. Replaces KSail's default mirrors.
+    default: ""
+  cache:
+    description: Keep downloaded images and Helm charts between runs.
+    default: "true"
+  sops-age-key:
+    description: Age private key that decrypts SOPS secrets. Pass it from a repository secret.
+    default: ""
+  ksail-version:
+    description: KSail version without the leading v, such as 7.230.2, or latest.
+    default: latest
+
+outputs:
+  kubeconfig:
+    description: Path to the kubeconfig file of the new cluster.
+    value: ${{ steps.cluster.outputs.kubeconfig }}
+
+runs:
+  using: composite
+  steps:
+    - name: Create the cluster
+      id: cluster
+      # The code stays in the KSail repository, so there is one copy of it.
+      uses: devantler-tech/ksail/.github/actions/ksail-cluster@12935d597832bdc089e83dfcb948bd8b9a9c6f8e # v7.230.2
+      with:
+        distribution: ${{ inputs.distribution }}
+        config: ${{ inputs.config }}
+        init: ${{ inputs.init }}
+        args: ${{ inputs.args }}
+        provider: ${{ inputs.provider }}
+        validate: ${{ inputs.validate }}
+        push: ${{ inputs.push }}
+        reconcile: ${{ inputs.reconcile }}
+        mirror-registry: ${{ inputs.mirror-registry }}
+        cache: ${{ inputs.cache }}
+        sops-age-key: ${{ inputs.sops-age-key }}
+        ksail-version: ${{ inputs.ksail-version }}

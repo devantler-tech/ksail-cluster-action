@@ -1,0 +1,15 @@
+FLAVOR_SUGGESTIONS: false
+# GitHub accepts "$/" for the action in this repository, but actionlint does not know it yet.
+ACTION_ACTIONLINT_ARGUMENTS:
+  - -ignore
+  - '^specifying action "\$/" in invalid format because ref is missing\. available formats are "\{owner\}/\{repo\}@\{ref\}" or "\{owner\}/\{repo\}/\{path\}@\{ref\}"$'
+
+# The bundled zizmor cannot parse "$/" either.
+ACTION_ZIZMOR_CLI_EXECUTABLE: [/tmp/setup-lint-zizmor/bin/zizmor]
+ACTION_ZIZMOR_PRE_COMMANDS:
+  - command: >-
+      uv pip install --no-deps --only-binary :all: --require-hashes
+      --target /tmp/setup-lint-zizmor -r .github/zizmor-requirements.txt
+    cwd: workspace
+    run_before_linters: true
+    continue_if_failed: false
