@@ -25,7 +25,7 @@ jobs:
 
       - name: Create the cluster
         id: cluster
-        uses: ./
+        uses: $/
         with:
           distribution: ${{ matrix.distribution }}
 
