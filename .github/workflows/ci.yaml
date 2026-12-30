@@ -49,7 +49,7 @@ jobs:
           kubectl get deployment web
 
   lint:
-    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@d31bec4382d369830bd2531fe39b058fe8407953 # v28.8.1
+    uses: devantler-tech/.github/.github/workflows/validate-megalinter.yaml@4aad542135e234b01cdc62d30ae3dbb1a3b764bf # v28.19.0
     permissions:
       contents: read
 
