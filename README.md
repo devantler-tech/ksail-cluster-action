@@ -3,6 +3,22 @@
 Create a Kubernetes cluster in a GitHub Actions job, deploy your manifests to it and test them. Choose between
 kind, K3s, Talos and vCluster with one input. The cluster runs in Docker on the runner, so you need no cloud account.
 
+```mermaid
+flowchart TD
+  accTitle: Default KSail Cluster Action workflow
+  accDescr: A workflow author adds the action to a GitHub Actions job on a Linux runner. The action creates a Vanilla kind cluster in Docker. Later steps use the cluster kubeconfig with kubectl or KSail.
+  author["Workflow author"]
+  action["KSail Cluster Action on a Linux runner"]
+  cluster["Vanilla (kind) cluster in Docker"]
+  checks["Later kubectl or KSail checks"]
+  author -->|Adds a workflow step| action
+  action -->|Creates| cluster
+  cluster -->|Cluster kubeconfig| checks
+```
+
+GitOps deployment is opt-in. With Flux or Argo CD configured, enable `push` to send manifests to the cluster's
+registry and `reconcile` to wait for deployment. See the [Usage examples](#usage).
+
 ## Usage
 
 ```yaml
